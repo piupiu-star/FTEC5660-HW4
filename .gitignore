@@ -1,0 +1,16 @@
+# secrets: never commit the API key
+.env
+.env.*
+
+# no index files (the grader rebuilds the index from the corpus it is given)
+*.pkl
+*.pickle
+*.faiss
+*.index
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
