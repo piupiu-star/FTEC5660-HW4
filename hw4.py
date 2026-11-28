@@ -431,7 +431,10 @@ def chunk_document(file_name: str, html: str) -> list[Document]:
     _harvest_orgs(soup)
     if not FEATURES["table_to_text"]:
         return _naive_chunks(meta, soup)
-    return _document_chunks(meta, _blocks(soup))
+    try:
+        return _document_chunks(meta, _blocks(soup))
+    except Exception:                     # one odd document must not cost the whole task
+        return _naive_chunks(meta, soup)
 
 
 # ----------------------------------------------------------------------------- query helpers
@@ -693,14 +696,15 @@ def _answerable(index: dict, question: str, parsed: dict, picked: list[Document]
     return True if verdict is None else verdict
 
 
-def retrieve(index: Any, question: str) -> list[Document]:
-    """Tasks 2 and 3: at most MAX_RETRIEVED of the chunks given to build_index, best first.
+def _plain_top(index: dict, question: str) -> list[Document]:
+    """Last resort when the filter cannot run: the plain BM25 ranking, still capped."""
+    scores = index["bm25"].get_scores(_query_tokens(question) or ["_"])
+    ranked = sorted(zip(index["chunks"], scores), key=lambda item: item[1], reverse=True)
+    return [chunk for chunk, _ in ranked[:MAX_RETRIEVED]]
 
-    Return [] when the corpus cannot answer the question: the generator then answers NOT_FOUND.
-    """
-    ### YOUR CODE HERE
-    if not index or not index.get("bm25") or not index.get("chunks"):
-        return []
+
+def _retrieve(index: dict, question: str) -> list[Document]:
+    """The filtered retrieval; retrieve() wraps this so a failure cannot cost a question."""
     parsed = parse_query(question)
     keys: list[str] = []
     for name in parsed["companies"]:
@@ -749,6 +753,20 @@ def retrieve(index: Any, question: str) -> list[Document]:
     if FEATURES["abstain"] and not _answerable(index, question, parsed, picked):
         return []
     return picked[:MAX_RETRIEVED]
+
+
+def retrieve(index: Any, question: str) -> list[Document]:
+    """Tasks 2 and 3: at most MAX_RETRIEVED of the chunks given to build_index, best first.
+
+    Return [] when the corpus cannot answer the question: the generator then answers NOT_FOUND.
+    """
+    ### YOUR CODE HERE
+    if not index or not index.get("bm25") or not index.get("chunks"):
+        return []
+    try:
+        return _retrieve(index, question)
+    except Exception:                     # one odd question must not lose the whole run
+        return _plain_top(index, question)
 
 
 # =============================================================================

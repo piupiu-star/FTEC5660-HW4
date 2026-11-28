@@ -13,6 +13,17 @@ python ablation.py                                    # Task 5, writes ablation/
 python errors.py                                      # Task 5, writes ablation/errors_results.md
 ```
 
+### What is in this repository
+
+| Path | What it is |
+|---|---|
+| `hw4.py` | The submission: `table_to_text`, `chunk_document`, `parse_query`, `build_index`, `retrieve` and their helpers. Everything below `# Provided code below` is the starter code, unchanged. |
+| `results.csv` | The output of one full run: question, retrieved sources, answer, correct. |
+| `ablation.py` | Task 5: runs B0→V6, one component per row, and rewrites the table under *Ablation study*. |
+| `errors.py` | Task 5: sorts the wrong answers of any results file into the four causes under *Error analysis*. |
+| `ablation/` | The per-variant results (`B0.csv` … `V6.csv`), `summary.csv`/`summary.md`, and the error reports. |
+| `public_test/` | Starter data, unchanged. |
+
 ---
 
 # Homework 4 solution
